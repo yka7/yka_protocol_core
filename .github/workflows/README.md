@@ -23,8 +23,9 @@
 - イベントが `push`（プルリクエストでは実行しない）
 - ブランチが `main`
 - リポジトリ変数 `ENABLE_AMOY_DEPLOY` が `true`
+- `AMOY_RPC_URL` secret が設定されている
 
-変数を設定していない場合、デプロイはスキップされ(run log に "Deploy to Amoy skipped" を表示)、ジョブは成功扱いになる。デプロイを再開する場合は `ENABLE_AMOY_DEPLOY=true` に加えて下記の secret と Ignition パラメータの設定が必要（`docs/development/ci-root-cause.md` 参照）。
+上記の条件を満たさない場合、デプロイはスキップされ(run log に "Deploy to Amoy skipped" と理由を表示)、ジョブは成功扱いになる。デプロイを再開する場合は `ENABLE_AMOY_DEPLOY=true` に加えて下記の secret と Ignition パラメータの設定が必要（`docs/development/ci-root-cause.md` 参照）。
 
 ### 2. Test CI (`test.yml`)
 
@@ -53,7 +54,7 @@
 | 変数名 | 説明 | 必須 |
 |--------|------|------|
 | PRIVATE_KEY | デプロイ用ウォレットの秘密鍵 | ✅ |
-| AMOY_RPC_URL | Amoyテストネットのエンドポイント | ✅ |
+| AMOY_RPC_URL | Amoyテストネットのエンドポイント（Amoyデプロイ時に必須） | ✅ |
 | POLYGON_RPC_URL | Polygonネットワークのエンドポイント | ✅ |
 | POLYGONSCAN_API_KEY | PolygonScan API キー | ✅ |
 | INITIAL_SUPPLY | 初期供給量 | ✅ |

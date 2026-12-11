@@ -86,10 +86,7 @@ GitHub secret・変数・ワークフロー設定そのもの / `PURPOSE.md` / `
 
 以下は本リポジトリのコードからは設定できない。デプロイを実際に再開する場合は事前に実施すること。
 
-1. **Amoy 用 secret の追加**: `AMOY_RPC_URL`（現在有効な Amoy エンドポイント。フォールバックの
-   `rpc-amoy.polygon.technology` は名前解決できないため使用不可）、必要に応じて
-   `INITIAL_SUPPLY` / `MAX_SUPPLY` / `AIRDROP_AMOUNT`。なお `MUMBAI_RPC_URL` は設定済みだが
-   Mumbai は Amoy に置き換えられている。
+1. **Amoy 用 secret の設定**: `AMOY_RPC_URL` は実際のデプロイに必須。CI は secret が無い場合に Deploy to Amoy をスキップする。Hardhat のデフォルト endpoint は `https://polygon-amoy-bor-rpc.publicnode.com`（2026-12-11 に `eth_chainId` が `0x13882` を返すことを確認）へ更新した。リリースでは安定性・利用条件に合う provider の endpoint を secret で指定する。必要に応じて `INITIAL_SUPPLY` / `MAX_SUPPLY` / `AIRDROP_AMOUNT` も設定する。なお `MUMBAI_RPC_URL` は設定済みだが Mumbai は Amoy に置き換えられている。
 2. **Ignition パラメータの準備**: `ignition/modules/YKAToken.ts` は `initialOwner` / `initialSupply`
    を必須とする。`ignition/params.json`（または同等）を用意し、CI から渡す経路を確定する。
    `initialOwner` にはデプロイ実行元のウォレットアドレスを指定すること。
@@ -106,6 +103,6 @@ GitHub secret・変数・ワークフロー設定そのもの / `PURPOSE.md` / `
   `permissions` / `if` / `continue-on-error` が意図どおり設定されていることを確認。
 - テスト: 本ワークツリーで `npm ci` → `npm test` を実行 → **47 passing (4s)**（exit code 0）。
   ワークフロー変更はテストへ影響しない（Solidity / TypeScript の無変更）。
-- 実行環境の実測: `socket.gethostbyname('rpc-amoy.polygon.technology')` → 解決失敗。
+- 2026-11-11 の実測: `rpc-amoy.polygon.technology` は DNS 解決失敗。2026-12-11 に `https://polygon-amoy-bor-rpc.publicnode.com` へ `eth_chainId` を照会し、HTTP 200 / `0x13882` を確認。
 - CI 自体の成否（main push / PR run が緑になること）は修正の着地後に GitHub 側が決めるため、
   本 stage では**未観測**。ローカルで再現できる範囲（YAML 検証・テスト実行・DNS 実測）のみ確認済み。
