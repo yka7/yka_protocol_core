@@ -6,12 +6,15 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Run Hardhat Tests
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    env:
+      HAS_AMOY_RPC: ${{ secrets.AMOY_RPC_URL != '' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -47,13 +50,16 @@ jobs:
           MAX_SUPPLY: ${{ secrets.MAX_SUPPLY }}
           AIRDROP_AMOUNT: ${{ secrets.AIRDROP_AMOUNT }}
 
-      # デプロイは品質ゲートではなく運用アクション:
-      #  - PR では実行しない（未信頼の PR コードに資金済みの PRIVATE_KEY を触らせない）
-      #  - 失敗しても CI を落とさない（テストネット状態は owner 側の secret 依存であり、
-      #    CI の品質ゲート＝lint/compile/test を赤くしない）
+      - name: Report Amoy deploy status
+        if: always() && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_AMOY_DEPLOY == 'true' && env.HAS_AMOY_RPC == 'true')
+        run: |
+          echo "Deploy to Amoy skipped - a main push, vars.ENABLE_AMOY_DEPLOY=true, and AMOY_RPC_URL secret are required."
+
+      # Amoy へのデプロイはリリース操作であり CI の合否判定には含めない。
+      # main への push かつ vars.ENABLE_AMOY_DEPLOY == 'true' のときだけ実行する
+      # （既定値 false = デプロイ設定が無い状態では失敗しない）。
       - name: Deploy to Amoy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_AMOY_DEPLOY == 'true' && env.HAS_AMOY_RPC == 'true'
         run: npm run deploy:amoy
         env:
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
