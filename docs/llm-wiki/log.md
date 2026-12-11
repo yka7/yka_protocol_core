@@ -15,8 +15,13 @@ relations.md の親草案を確定版へ訂正した（親: business_notes）。
 
 **Verification**: contracts registry `registry/organization/repositories/yka_protocol_core.yaml` の spec.parent と一致することを確認（contracts commit ecbc226、validate/lint 0 errors 済み）。
 
-## 2026-11-02 — Hardhat CI から deploy-to-Amoy ステップを削除
+## 2026-11-11 — CI 契約の修正（main の赤を解消）
 
-main を含む全 CI ランで "Deploy to Amoy" step のみが失敗し（lint/compile/test は全パス）、PR #2/#3/#4/#6 が滞留していた。原因はリポジトリ外: Amoy テストネット廃止（rpc-amoy.polygon.technology が NXDOMAIN）+ AMOY_RPC_URL secret 未設定。CI を lint・compile・test に限定し、workflows/README を整合させた。デプロイはローカル `npm run deploy:*`（テストネット移行は owner 決定待ち）。
+base `main` の CI 失敗（stranded PR #2/#3/#4/#6）の根本原因を查明し、ワークフローを修正した。
+Amoy デプロイは main push + `vars.ENABLE_AMOY_DEPLOY=true` のときのみ実行（PR では実行しない）、
+PR コメントは `pull-requests: write` 付与 + `continue-on-error` とし、失敗でチェックが赤くならない。
 
-**Verification**: ワークツリーで npm ci / npm run lint / npm run compile / npm run test 全 exit 0（47 passing）。CI 上の最終判定は PR の CI ラン。
+**Verification**: `npm test` → 47 passing（exit 0）。両 workflow の YAML パース成功。実行ログ
+（main push 39644178661 / PR 40172316830 / PR 40172316815）とリポジトリ secret 一覧で原因を確認。
+CI 自体の緑化は着地後の GitHub 側判定であり本 run では未観測。詳細は
+`docs/development/ci-root-cause.md`。

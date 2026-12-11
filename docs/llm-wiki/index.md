@@ -6,4 +6,4 @@
 ## Verified Knowledge
 
 - 成果物: Yka Protocol Core スマートコントラクト（Hardhat + OpenZeppelin + forge-std 構成の Ethereum 系開発環境）。（出典: README.md、hardhat.config.ts、contracts/）
-- CI（hardhat.yml）は lint・compile・test のみ。Amoy テストネットは廃止済み（rpc-amoy.polygon.technology が NXDOMAIN、AMOY_RPC_URL secret も未設定）のため 2026-11-02 に deploy-to-Amoy ステップを削除。デプロイはローカル `npm run deploy:*` で実行。（出典: .github/workflows/hardhat.yml、main の CI run 39542605802 / 39644178661 で "Deploy to Amoy" のみ失敗・他 step 全パス）
+- CI 契約: GitHub Actions 2本。`hardhat.yml` = lint/compile/test。Amoy デプロイは `workflow_dispatch` で main を選んだときだけ走る独立 release job（`PRIVATE_KEY` と `INITIAL_OWNER` が必要）。`test.yml` = coverage ＋ PR コメント（`pull-requests: write` 権限・`continue-on-error`）。（出典: .github/workflows/hardhat.yml、.github/workflows/test.yml、docs/development/ci-root-cause.md）

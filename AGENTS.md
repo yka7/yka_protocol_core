@@ -74,6 +74,10 @@ make lint          # 静的解析（実コマンドを確認）
 - この節は**空欄の種**です。リポジトリで実際に踏んだ gotcha（環境・依存・実行時の罠）を追記してください。
 - `git add -A` 禁止（§1）。runtime artifact や他エージェントの in-flight を巻き込む。
 - driver 管理ファイルを直接編集しない（§2）。
+- **Amoy deploy gate**: 品質ゲートは lint / compile / test。`Deploy to Amoy` は `workflow_dispatch` で `main` を選んだ手動実行だけで、`PRIVATE_KEY` と `INITIAL_OWNER` secret が必要。通常の push/PR では実行しない。
+- **`GITHUB_TOKEN` の既定権限は `read`**: `default_workflow_permissions` が `read` のため、PR にコメントを投稿する workflow は `permissions: pull-requests: write` を明示しない限り "Resource not accessible by integration" で失敗する。
+- **ignition のパラメータ**: `m.getParameter(name)` に既定値が無いパラメータはデプロイ時に必ず値を渡す必要がある（`IGN725`）。`scripts/deploy.ts` は `INITIAL_OWNER` があればそれを使用し、無ければ `PRIVATE_KEY` から導出したアドレスを使う。
+- **Amoy 公開RPC**: `https://rpc-amoy.polygon.technology` は解決不能（DNS NXDOMAIN）。既定値 `https://polygon-amoy-bor-rpc.publicnode.com` は 2026-12-11 に HTTP 200 / chainId `0x13882` を返すことを確認。
 
 ---
 

@@ -6,16 +6,23 @@
 
 ### 1. Hardhat CI (`hardhat.yml`)
 
-コントラクトのビルドと検証を行うワークフロー
+コントラクトのビルド、検証、デプロイメントを管理するワークフロー
 
 **主な責務:**
 - Solidityコントラクトのコンパイル
 - リンター実行による静的解析
-- ユニットテストの実行
+- テストネットへのデプロイ（`workflow_dispatch` から main を選んだ手動実行のみ）
+- 環境変数と秘密情報の管理
 
 **実行タイミング:**
 - mainブランチへのプッシュ
 - プルリクエスト作成時
+- 手動ディスパッチ（`deploy-amoy` ジョブのみ。main ブランチ限定）
+
+**Amoy デプロイ:**
+デプロイはリリース操作であり CI の合否判定には含めない。`workflow_dispatch` で main を選び、`PRIVATE_KEY` と `INITIAL_OWNER` secret が設定された場合だけ実行する。`AMOY_RPC_URL` が未設定なら `hardhat.config.ts` の検証済み公開 RPC 既定値を使う。
+
+PR と通常の main push ではデプロイジョブを実行しない。デプロイ設定の詳細は `docs/development/ci-root-cause.md` を参照。
 
 ### 2. Test CI (`test.yml`)
 
@@ -31,30 +38,33 @@
 - mainブランチへのプッシュ
 - プルリクエスト作成時
 
+**必要な GITHUB_TOKEN 権限（2026-11-11 修正）:**
+カバレッジコメント投稿 (`marocchino/sticky-pull-request-comment`) は `pull-requests: write` を必要とする。
+ワークフローで `permissions: contents: read / pull-requests: write` を明示し、コメントステップは
+`continue-on-error: true`（fork PR ではトークンが read-only に降格されコメントが失敗するため、
+コメント失敗で PR のチェックを赤くしない）。
+
 ## 環境変数
 
 ### Hardhat CI で使用する環境変数
 
-CI（lint・compile・test）に必須の変数はない。テスト実行時のオプション:
-
 | 変数名 | 説明 | 必須 |
 |--------|------|------|
-| REPORT_GAS | ガスレポート有効化フラグ | - |
-| COINMARKETCAP_API_KEY | CoinMarketCap API キー | - |
-
-### デプロイスクリプト（ローカル実行 `npm run deploy:*`）で使用する環境変数
-
-CIではデプロイを実行しない（2026-11-02 に "Deploy to Amoy" ステップを削除 — AmoyテストネットのRPC `rpc-amoy.polygon.technology` が名前解決不能になり、`AMOY_RPC_URL` secret も未設定のため全PR/pushで必ず失敗していた）。デプロイはローカルまたは手動ディスパッチで実行すること。
-
-| 変数名 | 説明 | 必須 |
-|--------|------|------|
-| PRIVATE_KEY | デプロイ用ウォレットの秘密鍵 | ✅ |
-| AMOY_RPC_URL | Amoyテストネットのエンドポイント（※テストネット廃止済みのため要移行） | ✅ |
+| PRIVATE_KEY | デプロイ用ウォレットの秘密鍵（手動デプロイ時） | ✅（手動デプロイ時） |
+| INITIAL_OWNER | デプロイ後のトークン所有者（未設定時はCLIでデプロイ者を使用） | ✅（手動デプロイ時） |
+| AMOY_RPC_URL | Amoyテストネットのエンドポイント（未設定時は検証済み既定値を使用） | - |
 | POLYGON_RPC_URL | Polygonネットワークのエンドポイント | ✅ |
 | POLYGONSCAN_API_KEY | PolygonScan API キー | ✅ |
 | INITIAL_SUPPLY | 初期供給量 | ✅ |
 | MAX_SUPPLY | 最大供給量 | ✅ |
 | AIRDROP_AMOUNT | エアドロップ量 | ✅ |
+| REPORT_GAS | ガスレポート有効化フラグ | - |
+| COINMARKETCAP_API_KEY | CoinMarketCap API キー | - |
+
+> 2026-11-11 実測: 当該リポジトリに設定されている secret は `CODECOV_TOKEN` / `MUMBAI_RPC_URL` /
+> `POLYGONSCAN_API_KEY` / `POLYGON_RPC_URL` / `PRIVATE_KEY` のみ。
+> 現行の手動 deploy job には `PRIVATE_KEY` と `INITIAL_OWNER` が必要。
+> `AMOY_RPC_URL` は未設定時に検証済み公開 endpoint を使う（詳細は `docs/development/ci-root-cause.md`）。
 
 ### Test CI で使用する環境変数
 
@@ -70,7 +80,12 @@ CIではデプロイを実行しない（2026-11-02 に "Deploy to Amoy" ステ�
 
 2. mainブランチへのマージ時:
    1. Test CIによるテスト実行
-   2. Hardhat CIによるlint・コンパイル・テスト実行
+   2. Hardhat CIによるlint・コンパイル・テスト
+
+3. Amoyへの手動デプロイ時:
+   1. `workflow_dispatch` で `main` を選択
+   2. `PRIVATE_KEY` と `INITIAL_OWNER` secret を検証
+   3. `npm run deploy:amoy` を実行
 
 ## 注意事項
 
