@@ -65,20 +65,22 @@ main の CI が赤くなる原因是 **2 つあり、互いに独立**。両方�
 
 ---
 
-## 2. 適用した修正（リポジトリ内）
+## 2. 現行の修正状態（2026-12-11）
 
 | ファイル | 変更 | 効果 |
 |---|---|---|
-| `.github/workflows/hardhat.yml` | `Deploy to Amoy` に `if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_AMOY_DEPLOY == 'true'` を付与 | PR では決してデプロイしない。main push でも既定（変数未設定）ではスキップされ、失敗原因にならない |
-| `.github/workflows/hardhat.yml` | スキップ時に `Report Amoy deploy status` ステップで理由をログ表示 | スキップが「無言で落ちた」ように見えない |
+| `.github/workflows/hardhat.yml` | デプロイを `workflow_dispatch` かつ `main` 選択時だけ実行する独立 job に分離 | push / PR の品質ゲートは lint・compile・test のまま。手動 deploy は CI の成否から分離 |
+| `.github/workflows/hardhat.yml` | 手動 job の開始時に `PRIVATE_KEY` と `INITIAL_OWNER` を検証 | 設定漏れをデプロイ前に明示 |
 | `.github/workflows/hardhat.yml` | `permissions: contents: read` を明示 | トークン権限を最小化・明示 |
-| `.github/workflows/test.yml` | `permissions: contents: read / pull-requests: write` を追加 | 原因A（`Resource not accessible by integration`）を解消 |
+| `.github/workflows/test.yml` | `contents: read`、`pull-requests: write`、`issues: write` を明示 | カバレッジコメント投稿に必要な PR / issue comment 権限を付与 |
 | `.github/workflows/test.yml` | `Comment PR with Coverage Info` に `continue-on-error: true` | fork PR のようにトークンが read-only に降格される場合もコメント失敗でチェックが赤くならない |
-| `.github/workflows/README.md` | 上記挙動の説明と実測 secret 一覧を追記 | 運用者が誤って「デプロイが実行された」と误解しない |
+| `scripts/deploy.ts` | `INITIAL_OWNER` があれば所有者として使用し、未指定なら deployer を既定値にする | 手動実行では明示 owner を指定でき、CLI 利用時の既定動作も維持 |
+| `ignition/modules/YKAToken.ts` | `initialSupply` を `parseEther("1000000")` で既定化し、`initialOwner` を型付き parameter として受け取る | direct object cast を除き、deploy script から指定した値を使う |
+| `hardhat.config.ts` / `.env.example` | Amoy RPC 既定値を `https://polygon-amoy-bor-rpc.publicnode.com` に更新 | 2026-12-11 に HTTP 200 / chainId `0x13882` を確認した endpoint を使用 |
+| `.github/workflows/README.md` / `AGENTS.md` | 手動 deploy 条件と現行の owner/RPC 動作を記載 | 運用手順と実装を一致 |
 | `docs/development/ci-root-cause.md` | 本ドキュメント | 根拠の保存 |
 
-変更していないもの: contracts / テストコード / `hardhat.config.ts` / `package.json` /
-GitHub secret・変数・ワークフロー設定そのもの / `PURPOSE.md` / `AGENTS.md`。
+GitHub secrets の作成・値設定はこの変更では行わない。
 
 ---
 
@@ -86,13 +88,11 @@ GitHub secret・変数・ワークフロー設定そのもの / `PURPOSE.md` / `
 
 以下は本リポジトリのコードからは設定できない。デプロイを実際に再開する場合は事前に実施すること。
 
-1. **Amoy 用 secret の設定**: `AMOY_RPC_URL` は実際のデプロイに必須。CI は secret が無い場合に Deploy to Amoy をスキップする。Hardhat のデフォルト endpoint は `https://polygon-amoy-bor-rpc.publicnode.com`（2026-12-11 に `eth_chainId` が `0x13882` を返すことを確認）へ更新した。リリースでは安定性・利用条件に合う provider の endpoint を secret で指定する。必要に応じて `INITIAL_SUPPLY` / `MAX_SUPPLY` / `AIRDROP_AMOUNT` も設定する。なお `MUMBAI_RPC_URL` は設定済みだが Mumbai は Amoy に置き換えられている。
-2. **Ignition パラメータの準備**: `ignition/modules/YKAToken.ts` は `initialOwner` / `initialSupply`
-   を必須とする。`ignition/params.json`（または同等）を用意し、CI から渡す経路を確定する。
-   `initialOwner` にはデプロイ実行元のウォレットアドレスを指定すること。
-3. **リポジトリ変数の設定**: デプロイを再開する場合のみ `ENABLE_AMOY_DEPLOY=true` を設定する
-   （未設定 = スキップが既定動作）。
-4. **main の push で Hardhat CI が緑になった後の PR リフレッシュ**: 本修正は base の赤を解消するが、
+1. **手動 deploy 用 secret の設定**: `PRIVATE_KEY` と `INITIAL_OWNER` が必要。
+   `AMOY_RPC_URL` は任意で、未設定時は `https://polygon-amoy-bor-rpc.publicnode.com`
+   （2026-12-11 に `eth_chainId` が `0x13882` を返すことを確認）を使う。
+   必要に応じて、provider の利用条件に合う endpoint を指定する。
+2. **main の push で Hardhat CI が緑になった後の PR リフレッシュ**: 本修正は base の赤を解消するが、
    PR #2/#3/#4/#6 自体は別 run で再実行が必要（本修正の範囲外）。
 
 ---

@@ -11,21 +11,18 @@
 **主な責務:**
 - Solidityコントラクトのコンパイル
 - リンター実行による静的解析
-- テストネットへのデプロイ（**明示的な opt-in 時のみ**）
+- テストネットへのデプロイ（`workflow_dispatch` から main を選んだ手動実行のみ）
 - 環境変数と秘密情報の管理
 
 **実行タイミング:**
 - mainブランチへのプッシュ
 - プルリクエスト作成時
+- 手動ディスパッチ（`deploy-amoy` ジョブのみ。main ブランチ限定）
 
-**Amoy デプロイの条件（2026-11-11 修正）:**
-デプロイはリリース操作であり CI の合否判定には含めない。次の条件を**すべて**満たすときだけ実行する。
-- イベントが `push`（プルリクエストでは実行しない）
-- ブランチが `main`
-- リポジトリ変数 `ENABLE_AMOY_DEPLOY` が `true`
-- `AMOY_RPC_URL` secret が設定されている
+**Amoy デプロイ:**
+デプロイはリリース操作であり CI の合否判定には含めない。`workflow_dispatch` で main を選び、`PRIVATE_KEY` と `INITIAL_OWNER` secret が設定された場合だけ実行する。`AMOY_RPC_URL` が未設定なら `hardhat.config.ts` の検証済み公開 RPC 既定値を使う。
 
-上記の条件を満たさない場合、デプロイはスキップされ(run log に "Deploy to Amoy skipped" と理由を表示)、ジョブは成功扱いになる。デプロイを再開する場合は `ENABLE_AMOY_DEPLOY=true` に加えて下記の secret と Ignition パラメータの設定が必要（`docs/development/ci-root-cause.md` 参照）。
+PR と通常の main push ではデプロイジョブを実行しない。デプロイ設定の詳細は `docs/development/ci-root-cause.md` を参照。
 
 ### 2. Test CI (`test.yml`)
 
@@ -53,8 +50,9 @@
 
 | 変数名 | 説明 | 必須 |
 |--------|------|------|
-| PRIVATE_KEY | デプロイ用ウォレットの秘密鍵 | ✅ |
-| AMOY_RPC_URL | Amoyテストネットのエンドポイント（Amoyデプロイ時に必須） | ✅ |
+| PRIVATE_KEY | デプロイ用ウォレットの秘密鍵（手動デプロイ時） | ✅（手動デプロイ時） |
+| INITIAL_OWNER | デプロイ後のトークン所有者（未設定時はCLIでデプロイ者を使用） | ✅（手動デプロイ時） |
+| AMOY_RPC_URL | Amoyテストネットのエンドポイント（未設定時は検証済み既定値を使用） | - |
 | POLYGON_RPC_URL | Polygonネットワークのエンドポイント | ✅ |
 | POLYGONSCAN_API_KEY | PolygonScan API キー | ✅ |
 | INITIAL_SUPPLY | 初期供給量 | ✅ |
@@ -65,8 +63,8 @@
 
 > 2026-11-11 実測: 当該リポジトリに設定されている secret は `CODECOV_TOKEN` / `MUMBAI_RPC_URL` /
 > `POLYGONSCAN_API_KEY` / `POLYGON_RPC_URL` / `PRIVATE_KEY` のみ。
-> `AMOY_RPC_URL` / `INITIAL_SUPPLY` / `MAX_SUPPLY` / `AIRDROP_AMOUNT` は未設定のため、
-> Amoy デプロイは実行できない状態にある（詳細は `docs/development/ci-root-cause.md`）。
+> 現行の手動 deploy job には `PRIVATE_KEY` と `INITIAL_OWNER` が必要。
+> `AMOY_RPC_URL` は未設定時に検証済み公開 endpoint を使う（詳細は `docs/development/ci-root-cause.md`）。
 
 ### Test CI で使用する環境変数
 
@@ -82,7 +80,12 @@
 
 2. mainブランチへのマージ時:
    1. Test CIによるテスト実行
-   2. Hardhat CIによるテストネットデプロイ（`ENABLE_AMOY_DEPLOY=true` のときのみ）
+   2. Hardhat CIによるlint・コンパイル・テスト
+
+3. Amoyへの手動デプロイ時:
+   1. `workflow_dispatch` で `main` を選択
+   2. `PRIVATE_KEY` と `INITIAL_OWNER` secret を検証
+   3. `npm run deploy:amoy` を実行
 
 ## 注意事項
 
