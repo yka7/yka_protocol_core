@@ -15,25 +15,29 @@ const getDeployerAddress = () => {
 };
 
 async function main() {
-  // Get deployer's address for the owner
+  // Use an explicitly configured owner when supplied; default to the deployer.
   const deployerAddress = getDeployerAddress();
+  const initialOwner = getAddress(process.env.INITIAL_OWNER || deployerAddress);
 
   console.log(`Deploying YKAToken with:`);
   console.log(`  Initial Supply: 1000000 YKA`);
-  console.log(`  Initial Owner: ${deployerAddress}`);
+  console.log(`  Initial Owner: ${initialOwner}`);
   console.log("----------------------------------------------------");
 
   // Deploy using Ignition
   const { token } = await ignition.deploy(YKATokenModule, {
     parameters: {
       YKATokenModule: {
-        initialOwner: deployerAddress
+        initialOwner
       }
     }
   });
 
   console.log("----------------------------------------------------");
-  console.log(`YKAToken deployed to: ${getAddress(token.address)}`);
+  // Ignition resolves the future to a deployed contract at runtime; its current
+  // declaration exposes this result as `never` without generated typechain types.
+  const deployedToken = token as unknown as { address: string };
+  console.log(`YKAToken deployed to: ${getAddress(deployedToken.address)}`);
   console.log("----------------------------------------------------");
 }
 

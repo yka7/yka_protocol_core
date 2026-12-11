@@ -6,10 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+#  Coverage コメント (marocchino/sticky-pull-request-comment) は
+#  GITHUB_TOKEN に pull-requests: write が必要。
+#  既定の read-only トークンでは "Resource not accessible by integration" で失敗し、
+#  PR のチェックが赤くなるため明示的に権限を付与する。
 permissions:
   contents: read
-  # The coverage comment is posted through the issues-comments API on a pull
-  # request, which accepts either permission.
   pull-requests: write
   issues: write
 
@@ -17,6 +19,13 @@ jobs:
   test:
     name: Run Tests and Coverage
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # PR にカバレッジコメントを投稿するため必須。
+      # リポジトリの default_workflow_permissions が read のままだと
+      # sticky-pull-request-comment が "Resource not accessible by integration" で失敗する。
+      pull-requests: write
+      issues: write
 
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +66,7 @@ jobs:
           fi
 
           echo "Coverage Percentage: ${PERCENTAGE_INT}%"
-          echo "COVERAGE_PERCENTAGE=${PERCENTAGE_INT}" >> $GITHUB_ENV
+          echo "COVERAGE_PERCENTAGE=${PERCENTAGE_INT}" >> "$GITHUB_ENV"
 
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v4
@@ -69,9 +78,13 @@ jobs:
           name: codecov-umbrella
           verbose: true
 
+      # 通知ステップであり品質ゲートではないため、失敗しても CI を落とさない。
       - name: Comment PR with Coverage Info
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         uses: marocchino/sticky-pull-request-comment@v2
+        #  fork PR では GITHUB_TOKEN が read-only に降格されコメント投稿が失敗する。
+        #  コメント失敗で PR のチェックを赤くしない（continue-on-error）。
         with:
           message: |
             ### テストカバレッジレポート 📊

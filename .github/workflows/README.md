@@ -6,18 +6,23 @@
 
 ### 1. Hardhat CI (`hardhat.yml`)
 
-コントラクトのビルドと検証を管理するワークフロー
+コントラクトのビルド、検証、デプロイメントを管理するワークフロー
 
 **主な責務:**
 - Solidityコントラクトのコンパイル
 - リンター実行による静的解析
+- テストネットへのデプロイ（`workflow_dispatch` から main を選んだ手動実行のみ）
 - 環境変数と秘密情報の管理
-- テストネットへのデプロイ（手動実行のみ。`workflow_dispatch` の `deploy-amoy` ジョブ）
 
 **実行タイミング:**
 - mainブランチへのプッシュ
 - プルリクエスト作成時
-- 手動ディスパッチ（`deploy-amoy` ジョブのみ）
+- 手動ディスパッチ（`deploy-amoy` ジョブのみ。main ブランチ限定）
+
+**Amoy デプロイ:**
+デプロイはリリース操作であり CI の合否判定には含めない。`workflow_dispatch` で main を選び、`PRIVATE_KEY` と `INITIAL_OWNER` secret が設定された場合だけ実行する。`AMOY_RPC_URL` が未設定なら `hardhat.config.ts` の検証済み公開 RPC 既定値を使う。
+
+PR と通常の main push ではデプロイジョブを実行しない。デプロイ設定の詳細は `docs/development/ci-root-cause.md` を参照。
 
 ### 2. Test CI (`test.yml`)
 
@@ -33,22 +38,33 @@
 - mainブランチへのプッシュ
 - プルリクエスト作成時
 
+**必要な GITHUB_TOKEN 権限（2026-11-11 修正）:**
+カバレッジコメント投稿 (`marocchino/sticky-pull-request-comment`) は `pull-requests: write` を必要とする。
+ワークフローで `permissions: contents: read / pull-requests: write` を明示し、コメントステップは
+`continue-on-error: true`（fork PR ではトークンが read-only に降格されコメントが失敗するため、
+コメント失敗で PR のチェックを赤くしない）。
+
 ## 環境変数
 
 ### Hardhat CI で使用する環境変数
 
 | 変数名 | 説明 | 必須 |
 |--------|------|------|
-| PRIVATE_KEY | デプロイ用ウォレットの秘密鍵 | ✅（手動デプロイ時） |
-| AMOY_RPC_URL | Amoyテストネットのエンドポイント | -（未設定時は `https://rpc-amoy.publicnode.com` を使用） |
+| PRIVATE_KEY | デプロイ用ウォレットの秘密鍵（手動デプロイ時） | ✅（手動デプロイ時） |
+| INITIAL_OWNER | デプロイ後のトークン所有者（未設定時はCLIでデプロイ者を使用） | ✅（手動デプロイ時） |
+| AMOY_RPC_URL | Amoyテストネットのエンドポイント（未設定時は検証済み既定値を使用） | - |
 | POLYGON_RPC_URL | Polygonネットワークのエンドポイント | ✅ |
 | POLYGONSCAN_API_KEY | PolygonScan API キー | ✅ |
-| INITIAL_OWNER | デプロイ時にトークンの所有権へ割り当てるアドレス | ✅（手動デプロイ時） |
 | INITIAL_SUPPLY | 初期供給量 | ✅ |
 | MAX_SUPPLY | 最大供給量 | ✅ |
 | AIRDROP_AMOUNT | エアドロップ量 | ✅ |
 | REPORT_GAS | ガスレポート有効化フラグ | - |
 | COINMARKETCAP_API_KEY | CoinMarketCap API キー | - |
+
+> 2026-11-11 実測: 当該リポジトリに設定されている secret は `CODECOV_TOKEN` / `MUMBAI_RPC_URL` /
+> `POLYGONSCAN_API_KEY` / `POLYGON_RPC_URL` / `PRIVATE_KEY` のみ。
+> 現行の手動 deploy job には `PRIVATE_KEY` と `INITIAL_OWNER` が必要。
+> `AMOY_RPC_URL` は未設定時に検証済み公開 endpoint を使う（詳細は `docs/development/ci-root-cause.md`）。
 
 ### Test CI で使用する環境変数
 
@@ -66,13 +82,10 @@
    1. Test CIによるテスト実行
    2. Hardhat CIによるlint・コンパイル・テスト
 
-## デプロイ（手動）
-
-- テストネットへのデプロイは `workflow_dispatch` でのみ実行されます。
-- `deploy-amoy` ジョブは `PRIVATE_KEY` と `INITIAL_OWNER` のシークレットが
-  設定されている場合にのみ成功します。テストネットのファンデッド鍵と
-  `AMOY_RPC_URL` / `INITIAL_OWNER` の設定はリポジトリ管理者の領域です。
-- デプロイは CI のゲートではありません（PR・main の成否に影響しません）。
+3. Amoyへの手動デプロイ時:
+   1. `workflow_dispatch` で `main` を選択
+   2. `PRIVATE_KEY` と `INITIAL_OWNER` secret を検証
+   3. `npm run deploy:amoy` を実行
 
 ## 注意事項
 
