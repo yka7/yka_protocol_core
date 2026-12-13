@@ -25,3 +25,9 @@ PR コメントは `pull-requests: write` 付与 + `continue-on-error` とし、
 （main push 39644178661 / PR 40172316830 / PR 40172316815）とリポジトリ secret 一覧で原因を確認。
 CI 自体の緑化は着地後の GitHub 側判定であり本 run では未観測。詳細は
 `docs/development/ci-root-cause.md`。
+
+## 2026-12-13 — 製品受入計画のreadinessを追加
+
+YKA-P-001の計画キーを設け、実装・テスト・設計記述の対応を確認するYKA-W001をreadyにした。`YKAToken.sol` の実装にはERC-20系拡張、UUPS、batch transferがある一方、security設計書のpause/admin記述は同ファイルの実装根拠にならない。要求の採択は未確定のため、実装候補を選ぶ前に根拠付きの選択・判断資料を作る。
+
+**Verification**: `contracts/YKAToken.sol`、該当batch test、`docs/architecture/security.md` を読み、`docs/GOAL.md` の単一Workリンクが `docs/MILESTONES.md` のYKA-W001へ解決する構造を確認。docs-only計画作成のため製品suiteは未実行。TAS機械validatorと公開後の結果は未確認。
