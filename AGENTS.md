@@ -9,18 +9,18 @@
 
 ---
 
-## §1 最優先ルール —— 着手した作業は最後まで `main` まで届ける
+## §1 最優先ルール —— 作業成果を設定済みTAS routeへ届ける
 
 作業ツリーと index は**共有資源**です。バックグラウンドの driver / make-run / subagent が**同時に commit し得る**前提で動きます。
 
-1. **即 commit**。verify-done したら同ターンで commit。「path 指示を待つ」＝「放棄」。
-2. **path 隔離 add**。`git add <自作業ファイル>` のみ。`git add -A` / `git add .` は**禁止**（他エージェントの in-flight 作業を巻き込む）。
-3. **同ターン push**。commit → `git push` まで1ターンで完結。未 push の local commit は「届いていない」。
-4. **「完了」の定義** = 検証緑 **かつ** `main` 反映済み。「実装したが commit していない」は**未完了**。
+1. **変更ファイルだけをstage**。`git add <自作業ファイル>` のみ。`git add -A` / `git add .` は**禁止**（他エージェントの in-flight 作業を巻き込む）。
+2. **作業を保存して検証**。変更したファイルと必要な受入確認だけをcommit前に確かめ、Conventional Commitでcommitする。
+3. **設定済みrouteでPR handoff**。通常のrepo変更はtopic branchをpublishし、`gh pr create` で非draft PRを既存TAS merge scopeへ渡す。default branchへ直接pushせず、force-push・直接mergeもしない。taskが即時mergeを明示した場合だけ既存TAS routeに従う。
+4. **作業側の完了** = 必要な確認を終え、非draft PRが既存TAS merge scopeに入った状態。local commitやclean worktreeだけでは完了ではない。merge完了は通常待たない。
 
 ### sweep（`make-run`）の実態 —— 未 commit 放置は吸収される
 
-バックグラウンドの `make-run` が未 commit 残差を定期的に一括回収します（例: `chore(make-run): commit N remaining change(s)`）。汎用 catch-all メッセージで**自作業と無関係のファイルも混載**され得ます。未 commit 放置 → 巻き込まれ → driver が上に commit を積む → 履歴書換不可、を防ぐため、**自分が手を入れたものは例外なく即 commit して main まで**。
+バックグラウンドの `make-run` が未 commit 残差を一括回収する場合があります。汎用 catch-all メッセージで**自作業と無関係のファイルも混載**され得ます。未 commit 放置で他作業を巻き込まないよう、pathを分けてstageし、自分の変更を独立commitしてから設定済みTAS routeへ渡してください。
 
 ---
 
@@ -34,7 +34,7 @@
 
 - **driver の live 管理ドキュメントを直接編集しない**（`docs/GOAL.md` / `docs/GOAL_PLAN.md` / `docs/MEMO.txt` は driver がサイクル中に書き換えます）。意思表示は signal 経由。
 - **mid-edit 変更の再検出**。編集中にファイルが他エージェントに変更されたら、commit 直前に `git diff` / `git status` で検出。Edit が "file modified mid-edit" で失敗したら**再 Read してから再適用**（古い内容で上書きしない）。
-- **役割分担**。並行 dev エージェントが個別 feature 実装を担い、あなたは全体計画・アーキテクチャ・横断修正・文書を担います。**自分が手を入れたものは例外なく main まで**。
+- **役割分担**。並行 dev エージェントが個別 feature 実装を担い、あなたは全体計画・アーキテクチャ・横断修正・文書を担います。各作業の完了条件は§1のPR handoffです。
 - **driver 稼働ブランチから `checkout` で退避しない**。退避が必要なら `git worktree` で隔離。
 
 ---
@@ -44,9 +44,12 @@
 CI の有無・実コマンドは `README.md` / `Makefile` で確認してください（リポ固有）。標準的なゲート:
 
 ```bash
-make test          # テスト本体（リポの実コマンドを README で確認）
-make lint          # 静的解析（実コマンドを確認）
+npm test           # Hardhat test/*.test.ts
+npm run lint       # Solhint contracts/**/*.sol
+npm run compile    # Hardhat compile
 ```
+
+各コマンドの正本は `package.json`。変更範囲に応じて必要な検証だけを実行し、文書限定の変更で製品suiteを再実行しない。
 
 ### 検証規律
 
@@ -84,5 +87,10 @@ make lint          # 静的解析（実コマンドを確認）
 ## §7 報告
 
 - **日本語で**報告する。
-- 完了基準を明示: 「何を変更したか・検証結果（件数）・`main` 反映状況・残課題」。
-- 「実装したが未 commit」「push していない」は**未完了**として報告しない（§1）。
+- 完了基準を明示: 「何を変更したか・実施した検証結果・PR handoff状況・残課題」。
+- 非draft PRが既存TAS merge scopeに入ったことを確認してから通常作業を完了報告する（§1）。
+
+- 共通運用の仕組みへの接続
+  - 共通の適用条件は [tas-repository-standard の標準カタログ](https://github.com/jinno0/tas-repository-standard/blob/main/registry/standards.yaml) と [`repository-standard-maintenance` skill](https://github.com/jinno0/tas-repository-standard/blob/main/skills/repository-standard-maintenance/SKILL.md) を参照する。共通ルール本文をここへ複製しない。
+  - 共通契約は [task-outcome-acceptance](https://github.com/jinno0/contracts/blob/main/registry/principles/task-outcome-acceptance.yaml) と [tas-fleet-scope](https://github.com/jinno0/contracts/blob/main/registry/principles/tas-fleet-scope.yaml) に従う。
+  - リポ固有の作業手順は [LOOP.md](LOOP.md)、次の成果と受入状態は [GOAL](docs/GOAL.md) / [MILESTONES](docs/MILESTONES.md)、専任worker手順は [DOT](docs/DOT.md) を正本とする。
