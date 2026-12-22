@@ -33,8 +33,8 @@ Next Work: YKA-W001。
 
 ### Work YKA-W001
 Status: ready
-Task: Plan Ref: YKA-P-001。`contracts/YKAToken.sol`, `contracts/YKAGovernance*.sol`, 対応する `test/` と `docs/architecture/` を照合し、実装/テスト/設計主張/未確認の要求を分けた受入対応表と、最大3つの実行可能な選択肢・推奨・必要な判断を `docs/architecture/` の一資料へまとめる。
-Acceptance: 対応表の全記述に対象パスがあり、コード/テストの事実と要求上の判断が混同されず、選択肢に依存・検証根拠がある。決定または正式レビュー結果が得られた場合は、同じ変更で次の一件を具体的なready Workとして記載し `docs/GOAL.md` の単一ポインタを移す。判断待ちなら理由と解除条件を記録し、readiness用の具体的decision-preparation Workをreadyに保つ。
+Task: Plan Ref: YKA-P-001。`contracts/YKAToken.sol`、`contracts/YKAGovernance*.sol`、対応する `test/` と `docs/architecture/` の主張を対象パス付きで照合し、実装・テスト・設計記述・未確認要求を分けた受入対応表と、最大3つの実行可能な選択肢・推奨・必要な判断を `docs/architecture/` の一資料にまとめる。
+Acceptance: 一資料に照合対象パス、各主張の根拠または未確認状態、選択肢ごとの依存と検証根拠、推奨、必要な判断を記録し、全記述で実装事実と要求上の判断を区別する。対応表と要求選択が揃った同一commitで、次の具体的WorkをreadyにしてGOALの唯一のNext Actionから解決できること。
 
 ## MS-002: 製品挙動の選択を確定する
 
