@@ -2,7 +2,7 @@
 
 <!-- BEGIN: GENERATED -->
 
-計画基準: 2026-12-13 (Asia/Tokyo) / `d4eb3708785f86eff6507b87922badd52dc4876f`。長期方針: [GOAL_PLAN](GOAL_PLAN.md)。実装・受入正本: `contracts/`, `test/`, `docs/architecture/`, `.github/workflows/`。専任ワーカー: [DOT](DOT.md)。Readiness attempt: 2。前回のno-changeを繰り返さず、今回の基準版にはなかったGOAL/MILESTONES/DOTの入口を作り、一意なready Workへの機械解決を可能にする。
+計画基準: 2026-12-22 (Asia/Tokyo) / `e58516adebda321d25831e378ecff05505ac54f3`。長期方針: [GOAL_LONG_TERM](GOAL_LONG_TERM.md)。短期優先順位: [ORDER](../ORDER.md)。実装・受入正本: `contracts/`, `test/`, `docs/architecture/`, `.github/workflows/`。専任ワーカー: [DOT](DOT.md)。
 
 ## 構造と実行する範囲
 
@@ -12,7 +12,7 @@ Solidity実装は `contracts/`、実行可能な振る舞いの証拠は `test/`
 
 |Plan ID|計画ノード|Work IDs|
 |---|---|---|
-|YKA-P-001|[製品の受入根拠を確定し、選定済み挙動を検証可能にする](GOAL_PLAN.md#事業ゴールと計画idの対応)|YKA-W001, YKA-W002|
+|YKA-P-001|[製品の受入根拠を確定し、選定済み挙動を検証可能にする](GOAL_LONG_TERM.md#plan-id-と計画ノード)|YKA-W001, YKA-W002|
 
 ## マイルストーン
 
