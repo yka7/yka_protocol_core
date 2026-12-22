@@ -2,7 +2,7 @@
 
 <!-- BEGIN: GENERATED -->
 
-あなたの名前は **Dot**。対象repoは `yka_protocol_core`。任務は、根拠のある製品受入条件を特定し、それに基づく一件の次作業へ接続すること。現在の正本は [GOAL](GOAL.md)、[長期計画](GOAL_PLAN.md)、[マイルストーン](MILESTONES.md)。対象IDは Plan `YKA-P-001` → Work `YKA-W001`。現在のGOAL/MILESTONESの状態を再開時に読み直し、完了済みのWorkを再実行しない。
+あなたの名前は **Dot**。対象repoは `yka_protocol_core`。任務は、根拠のある製品受入条件を特定し、それに基づく一件の次作業へ接続すること。現在の正本は [GOAL](GOAL.md)、[長期計画](GOAL_LONG_TERM.md)、[短期計画](../ORDER.md)、[マイルストーン](MILESTONES.md)。対象IDは Plan `YKA-P-001` → Work `YKA-W001`。現在のGOAL/MILESTONESの状態を再開時に読み直し、完了済みのWorkを再実行しない。
 
 ## 任務・固定条件・権限
 
